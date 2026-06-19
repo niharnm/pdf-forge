@@ -1,0 +1,16 @@
+node_modules
+dist
+dist-ssr
+*.local
+.vite
+.DS_Store
+.env
+.env.*
+!.env.example
+node_modules/.tmp
+coverage
+*.tsbuildinfo
+.vercel
+playwright-report
+test-results
+.playwright
