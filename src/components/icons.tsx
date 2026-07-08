@@ -77,6 +77,25 @@ export const IconEraser = (p: P) => (
     <path d="M9 21h11" />
   </svg>
 )
+export const IconCleanup = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M5 17h14" />
+    <path d="M8 14l7-7 3 3-7 7H8z" />
+    <path d="M12 7l3 3" />
+  </svg>
+)
+export const IconShield = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M12 3l7 3v5c0 4.2-2.6 7.7-7 10-4.4-2.3-7-5.8-7-10V6l7-3z" />
+    <path d="M9 12l2 2 4-5" />
+  </svg>
+)
+export const IconSpark = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z" />
+    <path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z" />
+  </svg>
+)
 export const IconUndo = (p: P) => (
   <svg {...base(p)}>
     <path d="M9 7L4 12l5 5" />

@@ -1,8 +1,10 @@
 import { useEditor } from '../store/editorStore'
 import type { EditorObject } from '../types'
+import { nanoid } from 'nanoid'
 import {
   IconBringFront,
   IconCopy,
+  IconSpark,
   IconSendBack,
   IconTrash,
 } from './icons'
@@ -34,25 +36,87 @@ export default function PropertiesPanel() {
   const duplicateSelection = useEditor((s) => s.duplicateSelection)
   const bringForward = useEditor((s) => s.bringForward)
   const sendBackward = useEditor((s) => s.sendBackward)
+  const addObject = useEditor((s) => s.addObject)
+  const pages = useEditor((s) => s.pages)
+  const current = useEditor((s) => s.current)
+  const setTool = useEditor((s) => s.setTool)
+  const setStatus = useEditor((s) => s.setStatus)
 
   const selected = objects.filter((o) => selectedIds.includes(o.id))
   const sole = selected.length === 1 ? selected[0] : null
+  const page = pages[current]
 
   const isHi = tool === 'highlighter'
   const isText = tool === 'text' || sole?.type === 'text'
+  const isCleanup = tool === 'cleanup' || sole?.type === 'cleanup'
   const isShape =
     ['rect', 'ellipse'].includes(tool) || (sole && ['rect', 'ellipse'].includes(sole.type))
 
-  const colorValue = isHi ? style.highlightColor : isText ? style.textColor : style.stroke
+  const colorValue = isHi
+    ? style.highlightColor
+    : isText
+      ? style.textColor
+      : isCleanup
+        ? sole?.type === 'cleanup'
+          ? sole.fill
+          : style.fill ?? '#ffffff'
+        : style.stroke
   const setColor = (c: string) =>
-    setStyle(isHi ? { highlightColor: c } : isText ? { textColor: c, stroke: c } : { stroke: c })
+    setStyle(
+      isHi
+        ? { highlightColor: c }
+        : isText
+          ? { textColor: c, stroke: c }
+          : isCleanup
+            ? { fill: c }
+            : { stroke: c },
+    )
+
+  const addCleanupPreset = (kind: 'center' | 'diagonal' | 'page') => {
+    if (!page) return
+    const common = {
+      id: nanoid(10),
+      page: current,
+      type: 'cleanup' as const,
+      fill: '#ffffff',
+      opacity: 1,
+      rotation: kind === 'diagonal' ? -24 : 0,
+    }
+    const obj =
+      kind === 'center'
+        ? {
+            ...common,
+            x: page.width * 0.18,
+            y: page.height * 0.38,
+            w: page.width * 0.64,
+            h: page.height * 0.18,
+          }
+        : kind === 'diagonal'
+          ? {
+              ...common,
+              x: page.width * 0.04,
+              y: page.height * 0.43,
+              w: page.width * 0.92,
+              h: page.height * 0.14,
+            }
+          : {
+              ...common,
+              x: page.width * 0.08,
+              y: page.height * 0.08,
+              w: page.width * 0.84,
+              h: page.height * 0.84,
+            }
+    addObject(obj)
+    setTool('select')
+    setStatus('Added cleanup patch. Resize it to cover only the area you want removed.')
+  }
 
   return (
     <div className="flex w-64 flex-col gap-4 overflow-y-auto border-l border-ink-700 bg-ink-850 p-4 text-sm">
-      <Section title={sole ? labelFor(sole) : isHi ? 'Highlighter' : 'Style'}>
+      <Section title={sole ? labelFor(sole) : isHi ? 'Highlighter' : isCleanup ? 'Cleanup' : 'Style'}>
         <div className="space-y-3">
           <div>
-            <div className="label mb-1.5">Color</div>
+            <div className="label mb-1.5">{isCleanup ? 'Cover color' : 'Color'}</div>
             <div className="flex items-center gap-2">
               <input
                 type="color"
@@ -99,7 +163,7 @@ export default function PropertiesPanel() {
             </div>
           )}
 
-          {!isText && (
+          {!isText && !isCleanup && (
             <Slider
               label={`Stroke width`}
               min={1}
@@ -149,6 +213,19 @@ export default function PropertiesPanel() {
           />
         </div>
       </Section>
+
+      {isCleanup && (
+        <Section title="Watermark cleanup">
+          <div className="grid gap-2">
+            <PresetButton label="Centered stamp" onClick={() => addCleanupPreset('center')} />
+            <PresetButton label="Diagonal band" onClick={() => addCleanupPreset('diagonal')} />
+            <PresetButton label="Large area" onClick={() => addCleanupPreset('page')} />
+          </div>
+          <p className="mt-2 text-[11px] leading-relaxed text-ink-400">
+            Use cleanup patches only on documents you own or have permission to edit.
+          </p>
+        </Section>
+      )}
 
       {selected.length > 0 && (
         <Section title={`Selection · ${selected.length}`}>
@@ -281,8 +358,20 @@ function Kbd({ children }: { children: React.ReactNode }) {
   return <kbd className="rounded border border-ink-600 bg-ink-700 px-1 text-[10px] text-ink-200">{children}</kbd>
 }
 
+function PresetButton({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button
+      onClick={onClick}
+      className="flex items-center justify-between rounded-md border border-ink-700 bg-ink-800 px-3 py-2 text-left text-xs text-ink-200 transition-colors hover:border-forge/50 hover:text-ink-100"
+    >
+      <span>{label}</span>
+      <IconSpark width={14} height={14} className="text-forge" />
+    </button>
+  )
+}
+
 function labelFor(o: EditorObject): string {
-  return { path: 'Pen stroke', highlight: 'Highlight', rect: 'Rectangle', ellipse: 'Ellipse', line: 'Line', arrow: 'Arrow', text: 'Text', image: 'Image' }[o.type]
+  return { path: 'Pen stroke', highlight: 'Highlight', rect: 'Rectangle', ellipse: 'Ellipse', line: 'Line', arrow: 'Arrow', text: 'Text', image: 'Image', cleanup: 'Cleanup patch' }[o.type]
 }
 
 function normalizeHex(c: string): string {

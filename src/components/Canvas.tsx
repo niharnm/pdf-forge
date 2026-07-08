@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { nanoid } from 'nanoid'
 import { useEditor } from '../store/editorStore'
-import type { EditorObject, Point } from '../types'
+import type { EditorObject, Point, TextObject } from '../types'
 import {
   boundsCenter,
   hitTest,
@@ -32,6 +32,7 @@ export default function Canvas() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
 
   const store = useEditor
   const pages = useEditor((s) => s.pages)
@@ -43,6 +44,12 @@ export default function Canvas() {
   const [spaceDown, setSpaceDown] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
   const editBeforeRef = useRef<any>(null)
+  const editingObj = useEditor(
+    useCallback((s) => {
+      if (!editingId) return null
+      return s.objects.find((o): o is TextObject => o.id === editingId && o.type === 'text') ?? null
+    }, [editingId]),
+  )
 
   const dragRef = useRef<Drag>({ kind: 'none' })
   const draftRef = useRef<EditorObject | null>(null)
@@ -339,7 +346,8 @@ export default function Canvas() {
         break
       }
       case 'rect':
-      case 'ellipse': {
+      case 'ellipse':
+      case 'cleanup': {
         const s = st.style
         draftRef.current = {
           id: nanoid(10),
@@ -349,12 +357,11 @@ export default function Canvas() {
           y: p.y,
           w: 0,
           h: 0,
-          stroke: s.stroke,
-          fill: s.fill,
-          width: s.width,
-          opacity: s.opacity,
+          ...(tool === 'cleanup'
+            ? { fill: '#ffffff', opacity: 1 }
+            : { stroke: s.stroke, fill: s.fill, width: s.width, opacity: s.opacity }),
           rotation: 0,
-        }
+        } as EditorObject
         dragRef.current = { kind: 'draw', tool }
         break
       }
@@ -437,7 +444,7 @@ export default function Canvas() {
         if (d.type === 'path' || d.type === 'highlight') {
           const last = d.points[d.points.length - 1]
           if (!last || Math.hypot(p.x - last.x, p.y - last.y) > 1.2 / view.ds) d.points.push(p)
-        } else if (d.type === 'rect' || d.type === 'ellipse') {
+        } else if (d.type === 'rect' || d.type === 'ellipse' || d.type === 'cleanup') {
           if (e.shiftKey) {
             const s = Math.max(Math.abs(p.x - d.x), Math.abs(p.y - d.y))
             d.w = Math.sign(p.x - d.x) * s
@@ -602,6 +609,18 @@ export default function Canvas() {
   }
 
   // ── text editing overlay ───────────────────────────────────────────────────
+  useEffect(() => {
+    if (!editingId) return
+    const raf = requestAnimationFrame(() => {
+      const textarea = textareaRef.current
+      if (!textarea) return
+      textarea.focus({ preventScroll: true })
+      const end = textarea.value.length
+      textarea.setSelectionRange(end, end)
+    })
+    return () => cancelAnimationFrame(raf)
+  }, [editingId])
+
   const commitTextEdit = useCallback(() => {
     const id = editingId
     if (!id) return
@@ -667,8 +686,6 @@ export default function Canvas() {
     store.getState().setTool('select')
   }
 
-  const editingObj =
-    editingId != null ? (store.getState().objects.find((o) => o.id === editingId) as any) : null
   const editPos = editingObj && view ? view.toCanvas({ x: editingObj.x, y: editingObj.y }) : null
 
   const cursor =
@@ -717,7 +734,7 @@ export default function Canvas() {
       />
       {editingObj && editPos && view && (
         <textarea
-          autoFocus
+          ref={textareaRef}
           className="absolute z-10 resize-none overflow-hidden border border-forge bg-white/95 px-1 py-0 leading-tight text-black shadow-panel outline-none"
           style={{
             left: editPos.x,

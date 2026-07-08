@@ -8,7 +8,7 @@ import Sidebar from './components/Sidebar'
 import Canvas from './components/Canvas'
 import PropertiesPanel from './components/PropertiesPanel'
 import ExportDialog from './components/ExportDialog'
-import { IconUpload, IconX } from './components/icons'
+import { IconShield, IconUpload, IconX } from './components/icons'
 
 const TOOL_KEYS: Record<string, Tool> = {
   v: 'select',
@@ -21,6 +21,7 @@ const TOOL_KEYS: Record<string, Tool> = {
   a: 'arrow',
   t: 'text',
   i: 'image',
+  w: 'cleanup',
   e: 'eraser',
 }
 
@@ -175,6 +176,7 @@ export default function App() {
         if (files.length) handleFiles(files, useEditor.getState().pages.length > 1)
       }}
     >
+      <NoSignupBar />
       <TopBar onOpen={openPicker} onExport={() => setShowExport(true)} />
 
       <div className="flex min-h-0 flex-1">
@@ -243,6 +245,19 @@ export default function App() {
           </ul>
         </div>
       )}
+    </div>
+  )
+}
+
+function NoSignupBar() {
+  return (
+    <div className="flex h-8 items-center justify-center border-b border-forge/20 bg-forge/10 px-3 text-[11px] font-medium text-forge">
+      <div className="flex min-w-0 items-center gap-2">
+        <IconShield width={14} height={14} className="shrink-0" />
+        <span className="truncate">
+          No sign-up required. Files stay in your browser. Clean up, annotate, and export when ready.
+        </span>
+      </div>
     </div>
   )
 }

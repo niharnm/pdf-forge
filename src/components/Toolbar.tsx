@@ -3,6 +3,7 @@ import type { Tool } from '../types'
 import {
   IconArrow,
   IconCircle,
+  IconCleanup,
   IconEraser,
   IconHand,
   IconHighlighter,
@@ -32,7 +33,8 @@ const TOOLS: ToolDef[] = [
   { id: 'arrow', label: 'Arrow', key: 'A', Icon: IconArrow },
   { id: 'text', label: 'Text', key: 'T', Icon: IconText },
   { id: 'image', label: 'Place image', key: 'I', Icon: IconImage },
-  { id: 'eraser', label: 'Eraser', key: 'E', Icon: IconEraser },
+  { id: 'cleanup', label: 'Clean up PDF content', key: 'W', Icon: IconCleanup },
+  { id: 'eraser', label: 'Erase annotations', key: 'E', Icon: IconEraser },
 ]
 
 export default function Toolbar() {

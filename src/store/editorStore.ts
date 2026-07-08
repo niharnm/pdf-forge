@@ -156,6 +156,7 @@ export const useEditor = create<EditorState>((set, get) => ({
           if (patch.textColor !== undefined && o.type === 'text') next.color = patch.textColor
           if (patch.fill !== undefined && (o.type === 'rect' || o.type === 'ellipse'))
             next.fill = patch.fill
+          if (patch.fill !== undefined && o.type === 'cleanup') next.fill = patch.fill ?? '#ffffff'
           if (patch.width !== undefined && 'width' in o) next.width = patch.width
           if (patch.opacity !== undefined) next.opacity = patch.opacity
           if (patch.fontSize !== undefined && o.type === 'text') next.fontSize = patch.fontSize

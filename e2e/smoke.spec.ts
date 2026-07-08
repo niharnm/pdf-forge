@@ -51,6 +51,56 @@ test('app loads cleanly with a usable document', async ({ page }) => {
   expect(errors, errors.join('\n')).toHaveLength(0)
 })
 
+test('text tool creates and commits an editable textbox', async ({ page }) => {
+  await page.getByTitle('Text (T)').click()
+
+  const box = await page.locator('canvas').boundingBox()
+  expect(box).not.toBeNull()
+  await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2)
+
+  const editor = page.locator('textarea')
+  await expect(editor).toBeVisible()
+  await expect(editor).toBeFocused()
+  await page.keyboard.type('Typed text works')
+  await expect(editor).toHaveValue('Typed text works')
+
+  await page.keyboard.press('Escape')
+  await expect(editor).toHaveCount(0)
+
+  const text = await page.evaluate(() => {
+    const texts = (window as any).__pdfForge.store
+      .getState()
+      .objects.filter((o: any) => o.type === 'text')
+    return texts.at(-1)?.text
+  })
+  expect(text).toBe('Typed text works')
+})
+
+test('cleanup tool whites out PDF content and exports', async ({ page }) => {
+  await page.getByTitle('Clean up PDF content (W)').click()
+
+  const box = await page.locator('canvas').boundingBox()
+  expect(box).not.toBeNull()
+  await page.mouse.move(box!.x + box!.width / 2 - 80, box!.y + box!.height / 2 - 30)
+  await page.mouse.down()
+  await page.mouse.move(box!.x + box!.width / 2 + 80, box!.y + box!.height / 2 + 30)
+  await page.mouse.up()
+
+  const cleanup = await page.evaluate(() => {
+    const items = (window as any).__pdfForge.store
+      .getState()
+      .objects.filter((o: any) => o.type === 'cleanup')
+    return items.at(-1)
+  })
+  expect(cleanup.fill).toBe('#ffffff')
+  expect(cleanup.w).toBeGreaterThan(20)
+  expect(cleanup.h).toBeGreaterThan(20)
+
+  const r = await buildAndExport(page, PDF_OPTS)
+  expect(r.header.slice(0, 4)).toEqual([0x25, 0x50, 0x44, 0x46])
+  expect(r.bytes).toBeGreaterThan(800)
+})
+
 test('exports a valid PDF containing annotations', async ({ page }) => {
   const r = await buildAndExport(page, PDF_OPTS)
   // %PDF magic bytes

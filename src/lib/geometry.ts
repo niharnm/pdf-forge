@@ -33,6 +33,7 @@ export function objectBounds(o: EditorObject): Bounds {
     case 'rect':
     case 'ellipse':
     case 'image':
+    case 'cleanup':
       return normalizeRect(o.x, o.y, o.w, o.h)
     case 'line':
     case 'arrow': {
@@ -142,6 +143,7 @@ export function hitTest(o: EditorObject, p: Point, slop: number): boolean {
       return v <= 1 && inner >= 1
     }
     case 'image':
+    case 'cleanup':
     case 'text':
       return pointInBounds(lp, expandBounds(b, slop))
   }

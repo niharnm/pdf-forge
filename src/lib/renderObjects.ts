@@ -45,6 +45,12 @@ export function drawObject(ctx: CanvasRenderingContext2D, o: EditorObject, scale
       }
       break
     }
+    case 'cleanup': {
+      const r = normalizeRect(o.x, o.y, o.w, o.h)
+      ctx.fillStyle = o.fill
+      ctx.fillRect(r.x * scale, r.y * scale, r.w * scale, r.h * scale)
+      break
+    }
     case 'ellipse': {
       const r = normalizeRect(o.x, o.y, o.w, o.h)
       ctx.beginPath()

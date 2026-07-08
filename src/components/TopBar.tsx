@@ -1,5 +1,6 @@
 import { useEditor } from '../store/editorStore'
 import {
+  IconCleanup,
   IconDownload,
   IconFile,
   IconFit,
@@ -28,6 +29,8 @@ export default function TopBar({
   const zoom = useEditor((s) => s.zoom)
   const setZoom = useEditor((s) => s.setZoom)
   const newBlank = useEditor((s) => s.newBlankDocument)
+  const setTool = useEditor((s) => s.setTool)
+  const setStatus = useEditor((s) => s.setStatus)
   const hasDoc = useEditor((s) => s.pages.length > 0)
 
   const fit = () => (window as any).__pdfForgeFit?.()
@@ -48,6 +51,17 @@ export default function TopBar({
       </button>
       <button className="btn btn-ghost" onClick={onOpen} title="Open file (Ctrl+O)">
         <IconUpload width={16} height={16} /> Open
+      </button>
+      <button
+        className="btn btn-ghost"
+        onClick={() => {
+          setTool('cleanup')
+          setStatus('Cleanup mode: drag white patches over PDF content or use the watermark presets.')
+        }}
+        disabled={!hasDoc}
+        title="Cleanup / whiteout (W)"
+      >
+        <IconCleanup width={16} height={16} /> Cleanup
       </button>
 
       <div className="mx-1 h-6 w-px bg-ink-700" />

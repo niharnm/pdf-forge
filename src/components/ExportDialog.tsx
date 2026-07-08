@@ -18,6 +18,7 @@ const SIZE_PRESETS = [1, 5, 7, 10, 25]
 
 export default function ExportDialog({ onClose }: { onClose: () => void }) {
   const pages = useEditor((s) => s.pages)
+  const objects = useEditor((s) => s.objects)
   const setStatus = useEditor((s) => s.setStatus)
 
   const [opts, setOpts] = useState<ExportOptions>({
@@ -43,6 +44,7 @@ export default function ExportDialog({ onClose }: { onClose: () => void }) {
   const supportsTarget = ['pdf', 'png', 'jpg', 'webp'].includes(opts.format)
   const supportsVector = opts.format === 'pdf'
   const supportsFlatten = opts.format === 'png' || opts.format === 'webp'
+  const hasCleanup = objects.some((o) => o.type === 'cleanup')
 
   const set = (patch: Partial<ExportOptions>) => setOpts((o) => ({ ...o, ...patch }))
 
@@ -226,7 +228,7 @@ export default function ExportDialog({ onClose }: { onClose: () => void }) {
           {supportsVector && (
             <CheckChip
               label="Keep PDF text sharp"
-              hint="Untouched pages stay vector"
+              hint={hasCleanup ? 'Cleanup pages flatten' : 'Untouched pages stay vector'}
               checked={opts.vector}
               onChange={(v) => set({ vector: v })}
             />
@@ -246,6 +248,13 @@ export default function ExportDialog({ onClose }: { onClose: () => void }) {
             onChange={(v) => set({ zip: v })}
           />
         </div>
+
+        {hasCleanup && opts.format === 'txt' && (
+          <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs leading-relaxed text-amber-200">
+            Cleanup patches are visual. TXT export extracts source text and text overlays, so use PDF, PNG,
+            JPG, or WebP for cleaned output.
+          </div>
+        )}
 
         {/* result / error */}
         {error && (

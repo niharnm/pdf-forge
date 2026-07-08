@@ -18,6 +18,7 @@ export type Tool =
   | 'arrow'
   | 'text'
   | 'image'
+  | 'cleanup'
   | 'eraser'
 
 export interface Point {
@@ -82,12 +83,22 @@ export interface ImageObject extends BaseObject {
   src: string // data URL
 }
 
+export interface CleanupObject extends BaseObject {
+  type: 'cleanup'
+  x: number
+  y: number
+  w: number
+  h: number
+  fill: string
+}
+
 export type EditorObject =
   | PathObject
   | ShapeObject
   | LineObject
   | TextObject
   | ImageObject
+  | CleanupObject
 
 export type ObjectType = EditorObject['type']
 
