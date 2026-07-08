@@ -18,11 +18,45 @@ const MIME: Record<string, string> = {
   webp: 'image/webp',
 }
 
+const KNOWN_EXPORT_EXTENSIONS = new Set(['pdf', 'png', 'jpg', 'jpeg', 'webp', 'svg', 'txt', 'zip'])
+const ILLEGAL_FILE_NAME_CHARS = /[<>:"/\\|?*\u0000-\u001f]/g
+
 export interface ExportInput {
   pages: PageModel[]
   objects: EditorObject[]
   fileName: string
   current: number
+}
+
+export function stripKnownExportExtension(name: string): string {
+  const trimmed = name.trim()
+  const match = trimmed.match(/^(.*)\.([^.]+)$/)
+  if (!match) return trimmed
+  return KNOWN_EXPORT_EXTENSIONS.has(match[2].toLowerCase()) ? match[1] : trimmed
+}
+
+export function sanitizeFileNameBase(name: string, fallback = 'pdf-forge'): string {
+  const stripped = stripKnownExportExtension(name)
+  const cleaned = stripped
+    .replace(ILLEGAL_FILE_NAME_CHARS, '-')
+    .replace(/\s+/g, ' ')
+    .replace(/[-.\s]+$/g, '')
+    .trim()
+  return cleaned || fallback
+}
+
+export function previewExportFileName(
+  rawBaseName: string,
+  opts: Pick<ExportOptions, 'format' | 'zip' | 'pageRange' | 'customRange'>,
+  totalPages: number,
+  currentPage: number,
+): string {
+  const base = sanitizeFileNameBase(rawBaseName)
+  const indices = resolvePageIndices(opts, totalPages, currentPage)
+  const producesMultipleFiles =
+    indices.length > 1 && ['png', 'jpg', 'webp', 'svg'].includes(opts.format)
+  const ext = opts.zip || producesMultipleFiles ? 'zip' : opts.format
+  return `${base}.${ext}`
 }
 
 export function resolvePageIndices(
@@ -139,7 +173,8 @@ async function buildImages(
     const canvas = await composePage(input.pages[idx], objectsFor(input, idx), scale, opaque)
     const blob = await canvasToBlob(canvas, MIME[ext], quality)
     const num = String(i + 1).padStart(pad, '0')
-    out.push({ name: `${input.fileName}-${num}.${ext}`, blob })
+    const name = indices.length === 1 ? `${input.fileName}.${ext}` : `${input.fileName}-${num}.${ext}`
+    out.push({ name, blob })
   }
   return out
 }
@@ -206,7 +241,8 @@ async function buildSvg(
       `viewBox="0 0 ${pt.w} ${pt.h}">` +
       `<image href="${href}" x="0" y="0" width="${pt.w}" height="${pt.h}"/></svg>`
     const num = String(i + 1).padStart(pad, '0')
-    out.push({ name: `${input.fileName}-${num}.svg`, blob: new Blob([svg], { type: 'image/svg+xml' }) })
+    const name = indices.length === 1 ? `${input.fileName}.svg` : `${input.fileName}-${num}.svg`
+    out.push({ name, blob: new Blob([svg], { type: 'image/svg+xml' }) })
   }
   return out
 }
@@ -291,6 +327,7 @@ export async function exportDocument(
   opts: ExportOptions,
   onProgress?: (p: ExportProgress) => void,
 ): Promise<ExportResult> {
+  input = { ...input, fileName: sanitizeFileNameBase(input.fileName) }
   const indices = resolvePageIndices(opts, input.pages.length, input.current)
   if (indices.length === 0) throw new Error('No pages selected for export.')
 

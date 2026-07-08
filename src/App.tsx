@@ -26,6 +26,12 @@ const TOOL_KEYS: Record<string, Tool> = {
   e: 'eraser',
 }
 
+const LAUNCH_TOOL_STATUS: Partial<Record<Tool, string>> = {
+  text: 'Fill mode: click the PDF where text should go.',
+  signature: 'Signature mode: click the PDF where the signature should go.',
+  cleanup: 'Cleanup mode: drag white patches over PDF content or use the watermark presets.',
+}
+
 export default function App() {
   const fileRef = useRef<HTMLInputElement>(null)
   const [showExport, setShowExport] = useState(false)
@@ -42,6 +48,15 @@ export default function App() {
   // First-run: start with a blank page so the canvas is usable immediately.
   useEffect(() => {
     if (useEditor.getState().pages.length === 0) useEditor.getState().newBlankDocument()
+  }, [])
+
+  useEffect(() => {
+    const launchTool = new URLSearchParams(window.location.search).get('tool')
+    if (!launchTool || !Object.prototype.hasOwnProperty.call(LAUNCH_TOOL_STATUS, launchTool)) return
+    const tool = launchTool as Tool
+    const st = useEditor.getState()
+    st.setTool(tool)
+    st.setStatus(LAUNCH_TOOL_STATUS[tool] ?? 'Ready')
   }, [])
 
   const handleFiles = useCallback(async (files: File[], append: boolean) => {
@@ -159,6 +174,40 @@ export default function App() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
+  }, [openPicker])
+
+  useEffect(() => {
+    const commands: Record<string, () => void> = {
+      'new-document': () => useEditor.getState().newBlankDocument(),
+      'open-file': openPicker,
+      export: () => setShowExport(true),
+      undo: () => useEditor.getState().undo(),
+      redo: () => useEditor.getState().redo(),
+      'zoom-in': () => {
+        const st = useEditor.getState()
+        st.setZoom(st.zoom * 1.2)
+      },
+      'zoom-out': () => {
+        const st = useEditor.getState()
+        st.setZoom(st.zoom / 1.2)
+      },
+      fit: () => (window as any).__pdfForgeFit?.(),
+    }
+
+    const cleanup = Object.entries(commands).map(([name, handler]) => {
+      const eventName = `pdf-forge:${name}`
+      window.addEventListener(eventName, handler)
+      return () => window.removeEventListener(eventName, handler)
+    })
+
+    ;(window as any).__pdfForgeCommands = Object.fromEntries(
+      Object.entries(commands).map(([name, handler]) => [name, handler]),
+    )
+
+    return () => {
+      cleanup.forEach((off) => off())
+      delete (window as any).__pdfForgeCommands
+    }
   }, [openPicker])
 
   return (

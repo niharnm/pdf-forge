@@ -36,9 +36,11 @@ Import almost anything, draw & annotate, and export with precise size control �
 
 ### Powerful export — the headline feature
 - **Formats:** PDF, PNG, JPG, WebP, SVG, TXT (extracted text)
+- **Name before download** — choose the final file name inside the export dialog
 - 🎯 **Target-size mode** — set a ceiling like **"< 7 MB"** and PDF Forge **auto-tunes** render
   resolution and compression (binary search) to fit under it
 - **Manual mode** — quality + resolution (DPI) sliders
+- Export settings are remembered on the same device
 - 🗜️ **Zip toggle** — bundle the export into a `.zip` (multi-file exports zip automatically)
 - **Keep PDF text sharp** — untouched original pages are re-exported as vectors (tiny & crisp);
   only annotated pages are flattened
@@ -73,7 +75,8 @@ npm run build:extension
 ```
 
 Then open `chrome://extensions`, enable Developer Mode, choose **Load unpacked**, and select
-the generated `dist/` folder. Clicking the extension icon opens PDF Forge in a full browser tab.
+the generated `dist/` folder. The extension popup opens PDF Forge in a full browser tab and can
+start directly in Sign, Cleanup, or Fill mode.
 
 ### macOS app wrapper
 ```bash
@@ -82,7 +85,7 @@ npm run mac:run
 ```
 
 The macOS wrapper lives in `macos/PDFForgeMac` and loads the shared web app from `dist/` using
-`WKWebView`.
+`WKWebView`. It includes native File, Edit, and View menus wired to the editor.
 
 ## ☁️ Deploy to Vercel
 This repo is Vercel-ready (`vercel.json` included). Either:

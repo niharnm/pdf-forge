@@ -5,7 +5,8 @@
   "version": "1.0.0",
   "description": "Edit, fill, sign, clean up, and export PDFs locally with no sign-up.",
   "action": {
-    "default_title": "Open PDF Forge"
+    "default_title": "Open PDF Forge",
+    "default_popup": "extension-popup.html"
   },
   "background": {
     "service_worker": "extension-background.js"

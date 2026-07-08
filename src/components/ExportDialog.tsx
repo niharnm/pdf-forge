@@ -1,7 +1,12 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useEditor } from '../store/editorStore'
 import type { ExportFormat, ExportOptions, ExportResult } from '../types'
-import { exportDocument, triggerDownload } from '../lib/exporters'
+import {
+  exportDocument,
+  previewExportFileName,
+  sanitizeFileNameBase,
+  triggerDownload,
+} from '../lib/exporters'
 import { formatBytes, parseSize } from '../lib/sizeTuner'
 import { IconDownload, IconX } from './icons'
 
@@ -16,25 +21,65 @@ const FORMATS: { id: ExportFormat; label: string; note: string; raster: boolean 
 
 const SIZE_PRESETS = [1, 5, 7, 10, 25]
 
+const DEFAULT_EXPORT_OPTIONS: ExportOptions = {
+  format: 'pdf',
+  pageRange: 'all',
+  customRange: '',
+  sizeMode: 'auto',
+  targetBytes: 7 * 1024 * 1024,
+  quality: 0.85,
+  scale: 1.5,
+  vector: true,
+  zip: false,
+  flatten: true,
+}
+
+const EXPORT_SETTINGS_KEY = 'pdf-forge.export-settings.v1'
+
+interface StoredExportSettings {
+  opts: ExportOptions
+  sizeText: string
+  sizeUnit: 'MB' | 'KB'
+}
+
+function readExportSettings(): StoredExportSettings | null {
+  try {
+    const raw = localStorage.getItem(EXPORT_SETTINGS_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as Partial<StoredExportSettings>
+    if (!parsed.opts || !parsed.sizeText || !parsed.sizeUnit) return null
+    return {
+      opts: { ...DEFAULT_EXPORT_OPTIONS, ...parsed.opts },
+      sizeText: parsed.sizeText,
+      sizeUnit: parsed.sizeUnit === 'KB' ? 'KB' : 'MB',
+    }
+  } catch {
+    return null
+  }
+}
+
+function writeExportSettings(settings: StoredExportSettings) {
+  try {
+    localStorage.setItem(EXPORT_SETTINGS_KEY, JSON.stringify(settings))
+  } catch {
+    // Non-blocking: export should work even when storage is unavailable.
+  }
+}
+
 export default function ExportDialog({ onClose }: { onClose: () => void }) {
+  const fileInputRef = useRef<HTMLInputElement>(null)
   const pages = useEditor((s) => s.pages)
   const objects = useEditor((s) => s.objects)
+  const storeFileName = useEditor((s) => s.fileName)
+  const setFileName = useEditor((s) => s.setFileName)
   const setStatus = useEditor((s) => s.setStatus)
+  const current = useEditor((s) => s.current)
+  const stored = useMemo(() => readExportSettings(), [])
 
-  const [opts, setOpts] = useState<ExportOptions>({
-    format: 'pdf',
-    pageRange: 'all',
-    customRange: '',
-    sizeMode: 'auto',
-    targetBytes: 7 * 1024 * 1024,
-    quality: 0.85,
-    scale: 1.5,
-    vector: true,
-    zip: false,
-    flatten: true,
-  })
-  const [sizeText, setSizeText] = useState('7')
-  const [sizeUnit, setSizeUnit] = useState<'MB' | 'KB'>('MB')
+  const [opts, setOpts] = useState<ExportOptions>(stored?.opts ?? DEFAULT_EXPORT_OPTIONS)
+  const [fileBase, setFileBase] = useState(() => sanitizeFileNameBase(storeFileName, 'pdf-forge'))
+  const [sizeText, setSizeText] = useState(stored?.sizeText ?? '7')
+  const [sizeUnit, setSizeUnit] = useState<'MB' | 'KB'>(stored?.sizeUnit ?? 'MB')
   const [busy, setBusy] = useState(false)
   const [progress, setProgress] = useState('')
   const [result, setResult] = useState<ExportResult | null>(null)
@@ -45,8 +90,31 @@ export default function ExportDialog({ onClose }: { onClose: () => void }) {
   const supportsVector = opts.format === 'pdf'
   const supportsFlatten = opts.format === 'png' || opts.format === 'webp'
   const hasCleanup = objects.some((o) => o.type === 'cleanup')
+  const fallbackFileBase = useMemo(() => sanitizeFileNameBase(storeFileName, 'pdf-forge'), [storeFileName])
+  const safeFileBase = useMemo(
+    () => sanitizeFileNameBase(fileBase, fallbackFileBase),
+    [fallbackFileBase, fileBase],
+  )
+  const finalFileName = useMemo(
+    () => previewExportFileName(safeFileBase, opts, pages.length, current),
+    [current, opts, pages.length, safeFileBase],
+  )
+  const editSummary = useMemo(() => {
+    const text = objects.filter((o) => o.type === 'text').length
+    const signatures = objects.filter((o) => o.type === 'signature').length
+    const cleanup = objects.filter((o) => o.type === 'cleanup').length
+    return { text, signatures, cleanup }
+  }, [objects])
 
   const set = (patch: Partial<ExportOptions>) => setOpts((o) => ({ ...o, ...patch }))
+
+  useEffect(() => {
+    fileInputRef.current?.select()
+  }, [])
+
+  useEffect(() => {
+    writeExportSettings({ opts, sizeText, sizeUnit })
+  }, [opts, sizeText, sizeUnit])
 
   const targetBytes = useMemo(() => {
     const parsed = parseSize(`${sizeText}${sizeUnit}`)
@@ -65,8 +133,9 @@ export default function ExportDialog({ onClose }: { onClose: () => void }) {
         targetBytes,
         sizeMode: supportsTarget ? opts.sizeMode : 'manual',
       }
+      setFileName(safeFileBase)
       const res = await exportDocument(
-        { pages: st.pages, objects: st.objects, fileName: st.fileName || 'pdf-forge', current: st.current },
+        { pages: st.pages, objects: st.objects, fileName: safeFileBase, current: st.current },
         effective,
         (p) => setProgress(p.phase),
       )
@@ -84,6 +153,41 @@ export default function ExportDialog({ onClose }: { onClose: () => void }) {
   return (
     <Modal onClose={onClose} title="Export">
       <div className="grid gap-5">
+        <Field label="File name">
+          <div className="rounded-lg border border-ink-700 bg-ink-800/60 p-3">
+            <div className="flex items-center gap-2">
+              <input
+                ref={fileInputRef}
+                aria-label="Export file name"
+                className="input min-w-0 flex-1"
+                value={fileBase}
+                onChange={(e) => setFileBase(e.target.value)}
+                onBlur={() => setFileBase(safeFileBase)}
+                spellCheck={false}
+              />
+              <span className="rounded-md border border-ink-700 bg-ink-850 px-2.5 py-1.5 text-xs font-medium text-ink-300">
+                {finalFileName.split('.').pop()?.toUpperCase()}
+              </span>
+            </div>
+            <div className="mt-2 flex items-center justify-between gap-3 text-xs">
+              <span className="text-ink-400">Download name</span>
+              <span
+                aria-label="Final download name"
+                className="max-w-[17rem] truncate rounded bg-ink-900 px-2 py-1 font-mono text-[11px] text-ink-100"
+              >
+                {finalFileName}
+              </span>
+            </div>
+          </div>
+        </Field>
+
+        <div className="grid grid-cols-4 gap-2 rounded-lg border border-ink-700 bg-ink-900/50 p-2 text-center">
+          <MiniStat label="Pages" value={String(pages.length)} />
+          <MiniStat label="Text" value={String(editSummary.text)} />
+          <MiniStat label="Sign" value={String(editSummary.signatures)} />
+          <MiniStat label="Clean" value={String(editSummary.cleanup)} />
+        </div>
+
         {/* format */}
         <Field label="Format">
           <div className="grid grid-cols-3 gap-2">
@@ -140,7 +244,7 @@ export default function ExportDialog({ onClose }: { onClose: () => void }) {
                   onClick={() => set({ sizeMode: 'auto' })}
                   className={`seg-item ${opts.sizeMode === 'auto' ? 'seg-item-active' : ''}`}
                 >
-                  🎯 Target size
+                  Target size
                 </div>
                 <div
                   onClick={() => set({ sizeMode: 'manual' })}
@@ -283,7 +387,9 @@ export default function ExportDialog({ onClose }: { onClose: () => void }) {
 
         {/* actions */}
         <div className="flex items-center justify-between border-t border-ink-700 pt-4">
-          <span className="text-xs text-ink-400">{busy ? progress : `${pages.length} pages loaded`}</span>
+          <span className="text-xs text-ink-400">
+            {busy ? progress : `Ready to download ${finalFileName}`}
+          </span>
           <div className="flex gap-2">
             <button className="btn" onClick={onClose}>
               Close
@@ -330,6 +436,15 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
     <div>
       <div className="label mb-2">{label}</div>
       {children}
+    </div>
+  )
+}
+
+function MiniStat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-md bg-ink-850 px-2 py-2">
+      <div className="text-sm font-semibold tabular-nums text-ink-100">{value}</div>
+      <div className="text-[10px] uppercase tracking-wide text-ink-500">{label}</div>
     </div>
   )
 }

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PDF Forge</title>
+    <link rel="stylesheet" href="extension-popup.css" />
+  </head>
+  <body>
+    <main class="popup-shell">
+      <header class="brand-row">
+        <img src="icon-32.png" width="32" height="32" alt="" />
+        <div>
+          <h1>PDF Forge</h1>
+          <p>No sign-up PDF editor</p>
+        </div>
+      </header>
+
+      <button id="open-editor" class="primary-action" type="button">
+        Open editor
+      </button>
+
+      <div class="action-grid" aria-label="Quick actions">
+        <button class="quick-action" data-tool="signature" type="button">Sign</button>
+        <button class="quick-action" data-tool="cleanup" type="button">Clean up</button>
+        <button class="quick-action" data-tool="text" type="button">Fill</button>
+      </div>
+
+      <section class="trust-strip" aria-label="Privacy note">
+        <span class="dot"></span>
+        <span>Files stay in this browser session until you download them.</span>
+      </section>
+    </main>
+    <script src="extension-popup.js"></script>
+  </body>
+</html>

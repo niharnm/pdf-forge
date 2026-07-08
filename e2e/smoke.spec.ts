@@ -51,6 +51,14 @@ test('app loads cleanly with a usable document', async ({ page }) => {
   expect(errors, errors.join('\n')).toHaveLength(0)
 })
 
+test('extension quick-action launch opens the requested tool', async ({ page }) => {
+  await page.goto('/?source=extension&tool=cleanup')
+  await page.waitForFunction(() => !!(window as any).__pdfForge)
+  await expect(page.getByText('Cleanup mode:', { exact: false })).toBeVisible()
+  const tool = await page.evaluate(() => (window as any).__pdfForge.store.getState().tool)
+  expect(tool).toBe('cleanup')
+})
+
 test('text tool creates and commits an editable textbox', async ({ page }) => {
   await page.getByTitle('Text (T)').click()
 
@@ -207,9 +215,11 @@ test('imports a PNG file through the real importer', async ({ page }) => {
 test('export button in the UI triggers a download', async ({ page }) => {
   await page.getByRole('button', { name: /Export/i }).first().click()
   await expect(page.getByText('Export & Download')).toBeVisible()
+  await page.getByLabel('Export file name').fill('signed waiver final.pdf')
+  await expect(page.locator('[aria-label="Final download name"]')).toHaveText('signed waiver final.pdf')
   const [download] = await Promise.all([
     page.waitForEvent('download'),
     page.getByText('Export & Download').click(),
   ])
-  expect(download.suggestedFilename()).toMatch(/\.(pdf|zip)$/)
+  expect(download.suggestedFilename()).toBe('signed waiver final.pdf')
 })

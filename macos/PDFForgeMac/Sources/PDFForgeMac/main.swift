@@ -1,6 +1,7 @@
 import AppKit
 import WebKit
 
+@MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate {
   private var window: NSWindow!
   private var webView: WKWebView!
@@ -35,6 +36,94 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate {
 
   func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
     true
+  }
+
+  @objc private func newDocument(_ sender: Any?) {
+    dispatchAppCommand("new-document")
+  }
+
+  @objc private func openFile(_ sender: Any?) {
+    dispatchAppCommand("open-file")
+  }
+
+  @objc private func exportDocument(_ sender: Any?) {
+    dispatchAppCommand("export")
+  }
+
+  @objc private func undo(_ sender: Any?) {
+    dispatchAppCommand("undo")
+  }
+
+  @objc private func redo(_ sender: Any?) {
+    dispatchAppCommand("redo")
+  }
+
+  @objc private func zoomIn(_ sender: Any?) {
+    dispatchAppCommand("zoom-in")
+  }
+
+  @objc private func zoomOut(_ sender: Any?) {
+    dispatchAppCommand("zoom-out")
+  }
+
+  @objc private func fitToWindow(_ sender: Any?) {
+    dispatchAppCommand("fit")
+  }
+
+  private func dispatchAppCommand(_ command: String) {
+    let escaped = command.replacingOccurrences(of: "'", with: "\\'")
+    let js = "window.dispatchEvent(new CustomEvent('pdf-forge:\(escaped)'))"
+    webView.evaluateJavaScript(js, completionHandler: nil)
+  }
+
+  private func installMainMenu() {
+    let mainMenu = NSMenu()
+
+    let appMenuItem = NSMenuItem()
+    let appMenu = NSMenu()
+    appMenu.addItem(
+      NSMenuItem(
+        title: "Quit PDF Forge",
+        action: #selector(NSApplication.terminate(_:)),
+        keyEquivalent: "q"
+      )
+    )
+    appMenuItem.submenu = appMenu
+    mainMenu.addItem(appMenuItem)
+
+    let fileMenuItem = NSMenuItem()
+    let fileMenu = NSMenu(title: "File")
+    fileMenu.addItem(menuItem("New", #selector(newDocument(_:)), "n"))
+    fileMenu.addItem(menuItem("Open...", #selector(openFile(_:)), "o"))
+    fileMenu.addItem(NSMenuItem.separator())
+    fileMenu.addItem(menuItem("Export...", #selector(exportDocument(_:)), "e"))
+    fileMenuItem.submenu = fileMenu
+    mainMenu.addItem(fileMenuItem)
+
+    let editMenuItem = NSMenuItem()
+    let editMenu = NSMenu(title: "Edit")
+    editMenu.addItem(menuItem("Undo", #selector(undo(_:)), "z"))
+    let redoItem = menuItem("Redo", #selector(redo(_:)), "Z")
+    redoItem.keyEquivalentModifierMask = [.command, .shift]
+    editMenu.addItem(redoItem)
+    editMenuItem.submenu = editMenu
+    mainMenu.addItem(editMenuItem)
+
+    let viewMenuItem = NSMenuItem()
+    let viewMenu = NSMenu(title: "View")
+    viewMenu.addItem(menuItem("Zoom In", #selector(zoomIn(_:)), "+"))
+    viewMenu.addItem(menuItem("Zoom Out", #selector(zoomOut(_:)), "-"))
+    viewMenu.addItem(menuItem("Fit to Window", #selector(fitToWindow(_:)), "0"))
+    viewMenuItem.submenu = viewMenu
+    mainMenu.addItem(viewMenuItem)
+
+    NSApp.mainMenu = mainMenu
+  }
+
+  private func menuItem(_ title: String, _ action: Selector, _ key: String) -> NSMenuItem {
+    let item = NSMenuItem(title: title, action: action, keyEquivalent: key)
+    item.target = self
+    return item
   }
 }
 
@@ -73,23 +162,6 @@ private func missingBuildHTML() -> String {
   </body>
   </html>
   """
-}
-
-@MainActor
-private func installMainMenu() {
-  let mainMenu = NSMenu()
-  let appMenuItem = NSMenuItem()
-  let appMenu = NSMenu()
-  appMenu.addItem(
-    NSMenuItem(
-      title: "Quit PDF Forge",
-      action: #selector(NSApplication.terminate(_:)),
-      keyEquivalent: "q"
-    )
-  )
-  appMenuItem.submenu = appMenu
-  mainMenu.addItem(appMenuItem)
-  NSApp.mainMenu = mainMenu
 }
 
 let app = NSApplication.shared

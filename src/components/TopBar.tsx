@@ -82,6 +82,7 @@ export default function TopBar({
       <div className="flex items-center gap-1.5 text-ink-300">
         <IconFile width={15} height={15} />
         <input
+          aria-label="Document name"
           className="w-40 rounded bg-transparent px-1 py-0.5 text-sm text-ink-100 outline-none hover:bg-ink-800 focus:bg-ink-800"
           value={fileName}
           onChange={(e) => setFileName(e.target.value)}
