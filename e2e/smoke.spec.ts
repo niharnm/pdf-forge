@@ -101,6 +101,50 @@ test('cleanup tool whites out PDF content and exports', async ({ page }) => {
   expect(r.bytes).toBeGreaterThan(800)
 })
 
+test('signature tool creates a typed signature and exports', async ({ page }) => {
+  await page.getByTitle('Signature (S)').click()
+
+  const box = await page.locator('canvas').boundingBox()
+  expect(box).not.toBeNull()
+  await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2)
+
+  await expect(page.getByText('Create signature')).toBeVisible()
+  await page.getByRole('button', { name: 'Type' }).click()
+  await page.getByPlaceholder('Type your name').fill('Nihar M')
+  await page.getByRole('button', { name: 'Add signature' }).click()
+  await page.waitForFunction(() =>
+    (window as any).__pdfForge.store
+      .getState()
+      .objects.some((o: any) => o.type === 'signature'),
+  )
+
+  const signature = await page.evaluate(() => {
+    const items = (window as any).__pdfForge.store
+      .getState()
+      .objects.filter((o: any) => o.type === 'signature')
+    return items.at(-1)
+  })
+  expect(signature.src).toContain('data:image/png')
+  expect(signature.w).toBeGreaterThan(50)
+  expect(signature.h).toBeGreaterThan(10)
+
+  const r = await buildAndExport(page, PDF_OPTS)
+  expect(r.header.slice(0, 4)).toEqual([0x25, 0x50, 0x44, 0x46])
+  expect(r.bytes).toBeGreaterThan(800)
+})
+
+test('legal links open terms and privacy with contact email', async ({ page }) => {
+  await page.getByRole('button', { name: 'Terms' }).click()
+  await expect(page.getByRole('heading', { name: 'Terms of Service' })).toBeVisible()
+  await expect(page.getByText('nihar.manchikalapudi@gmail.com')).toBeVisible()
+  await page.getByTitle('Close').click()
+
+  await page.getByRole('button', { name: 'Privacy' }).click()
+  await expect(page.getByRole('heading', { name: 'Privacy Policy' })).toBeVisible()
+  await expect(page.getByText('process files locally', { exact: false })).toBeVisible()
+  await expect(page.getByText('nihar.manchikalapudi@gmail.com')).toBeVisible()
+})
+
 test('exports a valid PDF containing annotations', async ({ page }) => {
   const r = await buildAndExport(page, PDF_OPTS)
   // %PDF magic bytes

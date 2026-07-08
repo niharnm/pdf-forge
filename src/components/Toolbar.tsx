@@ -11,6 +11,7 @@ import {
   IconLine,
   IconPen,
   IconSelect,
+  IconSignature,
   IconSquare,
   IconText,
 } from './icons'
@@ -32,6 +33,7 @@ const TOOLS: ToolDef[] = [
   { id: 'line', label: 'Line', key: 'L', Icon: IconLine },
   { id: 'arrow', label: 'Arrow', key: 'A', Icon: IconArrow },
   { id: 'text', label: 'Text', key: 'T', Icon: IconText },
+  { id: 'signature', label: 'Signature', key: 'S', Icon: IconSignature },
   { id: 'image', label: 'Place image', key: 'I', Icon: IconImage },
   { id: 'cleanup', label: 'Clean up PDF content', key: 'W', Icon: IconCleanup },
   { id: 'eraser', label: 'Erase annotations', key: 'E', Icon: IconEraser },

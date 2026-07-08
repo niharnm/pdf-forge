@@ -18,6 +18,7 @@ export type Tool =
   | 'arrow'
   | 'text'
   | 'image'
+  | 'signature'
   | 'cleanup'
   | 'eraser'
 
@@ -66,12 +67,14 @@ export interface TextObject extends BaseObject {
   x: number
   y: number
   w: number
+  h?: number
   text: string
   color: string
   fontSize: number
   bold: boolean
   italic: boolean
   align: 'left' | 'center' | 'right'
+  lineHeight?: number
 }
 
 export interface ImageObject extends BaseObject {
@@ -81,6 +84,15 @@ export interface ImageObject extends BaseObject {
   w: number
   h: number
   src: string // data URL
+}
+
+export interface SignatureObject extends BaseObject {
+  type: 'signature'
+  x: number
+  y: number
+  w: number
+  h: number
+  src: string // transparent PNG data URL
 }
 
 export interface CleanupObject extends BaseObject {
@@ -98,6 +110,7 @@ export type EditorObject =
   | LineObject
   | TextObject
   | ImageObject
+  | SignatureObject
   | CleanupObject
 
 export type ObjectType = EditorObject['type']

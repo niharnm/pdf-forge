@@ -7,6 +7,7 @@ import {
   IconLogo,
   IconPlus,
   IconRedo,
+  IconSignature,
   IconUndo,
   IconUpload,
   IconZoomIn,
@@ -51,6 +52,17 @@ export default function TopBar({
       </button>
       <button className="btn btn-ghost" onClick={onOpen} title="Open file (Ctrl+O)">
         <IconUpload width={16} height={16} /> Open
+      </button>
+      <button
+        className="btn btn-ghost"
+        onClick={() => {
+          setTool('signature')
+          setStatus('Signature mode: click the PDF where the signature should go.')
+        }}
+        disabled={!hasDoc}
+        title="Sign PDF (S)"
+      >
+        <IconSignature width={16} height={16} /> Sign
       </button>
       <button
         className="btn btn-ghost"

@@ -36,6 +36,7 @@ export function resizeObject(o: EditorObject, oldB: Bounds, newB: Bounds): Edito
     case 'rect':
     case 'ellipse':
     case 'image':
+    case 'signature':
     case 'cleanup': {
       const x = mapX(o.x)
       const y = mapY(o.y)

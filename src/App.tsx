@@ -21,6 +21,7 @@ const TOOL_KEYS: Record<string, Tool> = {
   a: 'arrow',
   t: 'text',
   i: 'image',
+  s: 'signature',
   w: 'cleanup',
   e: 'eraser',
 }
@@ -28,6 +29,7 @@ const TOOL_KEYS: Record<string, Tool> = {
 export default function App() {
   const fileRef = useRef<HTMLInputElement>(null)
   const [showExport, setShowExport] = useState(false)
+  const [legal, setLegal] = useState<'terms' | 'privacy' | null>(null)
   const [dragOver, setDragOver] = useState(false)
   const [importing, setImporting] = useState(false)
   const [warnings, setWarnings] = useState<string[]>([])
@@ -191,9 +193,13 @@ export default function App() {
       {/* status bar */}
       <footer className="flex h-7 items-center justify-between border-t border-ink-700 bg-ink-850 px-4 text-[11px] text-ink-400">
         <span>{importing ? 'Importing…' : status}</span>
-        <span className="tabular-nums">
-          {totalPages > 0 ? `Page ${current + 1} / ${totalPages}` : 'No document'}
-        </span>
+        <div className="flex items-center gap-3">
+          <button className="hover:text-ink-100" onClick={() => setLegal('terms')}>Terms</button>
+          <button className="hover:text-ink-100" onClick={() => setLegal('privacy')}>Privacy</button>
+          <span className="tabular-nums">
+            {totalPages > 0 ? `Page ${current + 1} / ${totalPages}` : 'No document'}
+          </span>
+        </div>
       </footer>
 
       <input
@@ -210,6 +216,7 @@ export default function App() {
       />
 
       {showExport && <ExportDialog onClose={() => setShowExport(false)} />}
+      {legal && <LegalDialog kind={legal} onClose={() => setLegal(null)} />}
 
       {dragOver && (
         <div className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center bg-ink-950/80 backdrop-blur-sm">
@@ -245,6 +252,55 @@ export default function App() {
           </ul>
         </div>
       )}
+    </div>
+  )
+}
+
+function LegalDialog({ kind, onClose }: { kind: 'terms' | 'privacy'; onClose: () => void }) {
+  const isPrivacy = kind === 'privacy'
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={onClose}>
+      <div
+        className="animate-pop max-h-[86vh] w-full max-w-2xl overflow-y-auto rounded-xl border border-ink-700 bg-ink-850 p-6 shadow-panel"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="mb-4 flex items-center justify-between">
+          <h2 className="text-lg font-semibold">{isPrivacy ? 'Privacy Policy' : 'Terms of Service'}</h2>
+          <button className="tool-btn h-8 w-8" onClick={onClose} title="Close">
+            <IconX />
+          </button>
+        </div>
+        {isPrivacy ? <PrivacyContent /> : <TermsContent />}
+        <div className="mt-5 border-t border-ink-700 pt-4 text-xs text-ink-400">
+          Questions? Email{' '}
+          <a className="text-forge hover:text-forge-soft" href="mailto:nihar.manchikalapudi@gmail.com">
+            nihar.manchikalapudi@gmail.com
+          </a>
+          .
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function TermsContent() {
+  return (
+    <div className="space-y-3 text-sm leading-relaxed text-ink-300">
+      <p>PDF Forge is provided as a self-serve document editing tool. Use it only for documents you own or have permission to edit, sign, clean up, or export.</p>
+      <p>You are responsible for reviewing exported files before sharing or relying on them. PDF Forge does not provide legal, tax, compliance, or professional advice.</p>
+      <p>Electronic signatures, typed signatures, and uploaded signatures are provided as visual signing tools. Whether a signature is legally effective depends on the document, parties, jurisdiction, and surrounding facts.</p>
+      <p>The app is provided as-is, without warranties. To the fullest extent permitted by law, PDF Forge is not liable for lost documents, incorrect exports, or downstream use of edited files.</p>
+    </div>
+  )
+}
+
+function PrivacyContent() {
+  return (
+    <div className="space-y-3 text-sm leading-relaxed text-ink-300">
+      <p>PDF Forge is designed to process files locally in your browser or app session. No sign-up is required.</p>
+      <p>The app does not intentionally upload, store, sell, or share your PDFs. If you use a hosted version, the hosting provider may receive normal technical logs such as IP address, browser metadata, and request timing.</p>
+      <p>Files and edits may remain in browser memory while the app is open. Download exported files you want to keep before closing the app.</p>
+      <p>If you email support, your email address and message are used to respond to your question. Do not send sensitive documents by email unless you are comfortable doing so.</p>
     </div>
   )
 }

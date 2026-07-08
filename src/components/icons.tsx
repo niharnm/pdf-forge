@@ -64,6 +64,12 @@ export const IconText = (p: P) => (
     <path d="M9 19h6" />
   </svg>
 )
+export const IconSignature = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M4 18c3-7 5-10 6-8 1.1 2.2-3.4 7.6-1 8 1.6.3 3.6-2.4 5-4 0 2 .7 4 2.2 4 1.2 0 2.1-1.1 3.8-3" />
+    <path d="M4 21h16" />
+  </svg>
+)
 export const IconImage = (p: P) => (
   <svg {...base(p)}>
     <rect x="3" y="4" width="18" height="16" rx="2" />

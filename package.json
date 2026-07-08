@@ -7,6 +7,9 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:extension": "tsc -b && vite build",
+    "mac:build": "swift build --package-path macos/PDFForgeMac",
+    "mac:run": "swift run --package-path macos/PDFForgeMac",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",

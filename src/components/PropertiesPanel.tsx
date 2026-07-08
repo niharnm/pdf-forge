@@ -48,6 +48,7 @@ export default function PropertiesPanel() {
 
   const isHi = tool === 'highlighter'
   const isText = tool === 'text' || sole?.type === 'text'
+  const isSignature = tool === 'signature' || sole?.type === 'signature'
   const isCleanup = tool === 'cleanup' || sole?.type === 'cleanup'
   const isShape =
     ['rect', 'ellipse'].includes(tool) || (sole && ['rect', 'ellipse'].includes(sole.type))
@@ -113,8 +114,9 @@ export default function PropertiesPanel() {
 
   return (
     <div className="flex w-64 flex-col gap-4 overflow-y-auto border-l border-ink-700 bg-ink-850 p-4 text-sm">
-      <Section title={sole ? labelFor(sole) : isHi ? 'Highlighter' : isCleanup ? 'Cleanup' : 'Style'}>
+      <Section title={sole ? labelFor(sole) : isHi ? 'Highlighter' : isCleanup ? 'Cleanup' : isSignature ? 'Signature' : 'Style'}>
         <div className="space-y-3">
+          {!isSignature && (
           <div>
             <div className="label mb-1.5">{isCleanup ? 'Cover color' : 'Color'}</div>
             <div className="flex items-center gap-2">
@@ -142,6 +144,13 @@ export default function PropertiesPanel() {
               ))}
             </div>
           </div>
+          )}
+
+          {isSignature && (
+            <div className="rounded-lg border border-ink-700 bg-ink-800/60 p-3 text-xs leading-relaxed text-ink-400">
+              Click the PDF to create a drawn, typed, or uploaded signature. Select it afterward to resize and align it.
+            </div>
+          )}
 
           {isShape && (
             <div>
@@ -190,14 +199,35 @@ export default function PropertiesPanel() {
                 <Toggle
                   label="Bold"
                   active={sole?.type === 'text' ? sole.bold : style.bold}
-                  onClick={() => setStyle({ bold: !style.bold })}
+                  onClick={() => setStyle({ bold: !(sole?.type === 'text' ? sole.bold : style.bold) })}
                 />
                 <Toggle
                   label="Italic"
                   active={sole?.type === 'text' ? sole.italic : style.italic}
-                  onClick={() => setStyle({ italic: !style.italic })}
+                  onClick={() => setStyle({ italic: !(sole?.type === 'text' ? sole.italic : style.italic) })}
                 />
               </div>
+              {sole?.type === 'text' && (
+                <div>
+                  <div className="label mb-1.5">Align</div>
+                  <div className="seg">
+                    {(['left', 'center', 'right'] as const).map((align) => (
+                      <button
+                        key={align}
+                        className={`seg-item ${sole.align === align ? 'seg-item-active' : ''}`}
+                        onClick={() => {
+                          const st = useEditor.getState()
+                          const before = st.snapshot()
+                          st.updateObject(sole.id, { align } as any)
+                          st.commit(before)
+                        }}
+                      >
+                        {align}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
             </>
           )}
 
@@ -371,7 +401,7 @@ function PresetButton({ label, onClick }: { label: string; onClick: () => void }
 }
 
 function labelFor(o: EditorObject): string {
-  return { path: 'Pen stroke', highlight: 'Highlight', rect: 'Rectangle', ellipse: 'Ellipse', line: 'Line', arrow: 'Arrow', text: 'Text', image: 'Image', cleanup: 'Cleanup patch' }[o.type]
+  return { path: 'Pen stroke', highlight: 'Highlight', rect: 'Rectangle', ellipse: 'Ellipse', line: 'Line', arrow: 'Arrow', text: 'Text', image: 'Image', signature: 'Signature', cleanup: 'Cleanup patch' }[o.type]
 }
 
 function normalizeHex(c: string): string {

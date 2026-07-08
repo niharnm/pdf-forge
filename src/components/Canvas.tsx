@@ -13,6 +13,7 @@ import { drawObject } from '../lib/renderObjects'
 import { getImage, preloadImage } from '../lib/imageCache'
 import { resizeObject, translateObject } from '../lib/transform'
 import { loadImage } from '../lib/importers'
+import SignatureDialog from './SignatureDialog'
 
 const HANDLE = 8
 const ROTATE_OFFSET = 26
@@ -43,6 +44,7 @@ export default function Canvas() {
   const [pan, setPan] = useState<Point>({ x: 60, y: 40 })
   const [spaceDown, setSpaceDown] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
+  const [signaturePoint, setSignaturePoint] = useState<Point | null>(null)
   const editBeforeRef = useRef<any>(null)
   const editingObj = useEditor(
     useCallback((s) => {
@@ -157,7 +159,7 @@ export default function Canvas() {
 
     // selection overlay
     const drag = dragRef.current
-    const selected = objectsOnPage().filter((o) => sel.includes(o.id))
+    const selected = objectsOnPage().filter((o) => sel.includes(o.id) && o.id !== editingId)
     if (selected.length && drag.kind !== 'draw' && drag.kind !== 'marquee') {
       drawSelection(ctx, selected, view)
     }
@@ -386,19 +388,23 @@ export default function Canvas() {
       }
       case 'text': {
         const s = st.style
+        const lineHeight = 1.25
+        const h = s.fontSize * lineHeight
         const obj: EditorObject = {
           id: nanoid(10),
           page: current,
           type: 'text',
           x: p.x,
-          y: p.y,
-          w: 240,
+          y: Math.max(0, p.y - s.fontSize * 0.9),
+          w: 260,
+          h,
           text: '',
           color: s.textColor,
           fontSize: s.fontSize,
           bold: s.bold,
           italic: s.italic,
           align: 'left',
+          lineHeight,
           opacity: 1,
           rotation: 0,
         }
@@ -411,6 +417,10 @@ export default function Canvas() {
       case 'image': {
         imagePointRef.current = p
         fileInputRef.current?.click()
+        break
+      }
+      case 'signature': {
+        setSignaturePoint(p)
         break
       }
       case 'eraser': {
@@ -686,6 +696,29 @@ export default function Canvas() {
     store.getState().setTool('select')
   }
 
+  const placeSignature = async (src: string, aspectRatio: number) => {
+    if (!signaturePoint) return
+    await preloadImage(src)
+    const maxW = page ? page.width * 0.45 : 240
+    const w = Math.min(maxW, 220)
+    const h = w / Math.max(0.1, aspectRatio)
+    store.getState().addObject({
+      id: nanoid(10),
+      page: current,
+      type: 'signature',
+      x: signaturePoint.x,
+      y: Math.max(0, signaturePoint.y - h * 0.72),
+      w,
+      h,
+      src,
+      opacity: 1,
+      rotation: 0,
+    })
+    setSignaturePoint(null)
+    store.getState().setTool('select')
+    store.getState().setStatus('Signature added. Drag or resize it to align with the line.')
+  }
+
   const editPos = editingObj && view ? view.toCanvas({ x: editingObj.x, y: editingObj.y }) : null
 
   const cursor =
@@ -740,30 +773,44 @@ export default function Canvas() {
             left: editPos.x,
             top: editPos.y,
             width: editingObj.w * view.ds,
+            height: Math.max(editingObj.h ?? editingObj.fontSize * 1.25, editingObj.fontSize * 1.25) * view.ds,
             fontSize: editingObj.fontSize * view.ds,
             fontFamily: 'Inter, system-ui, Arial, sans-serif',
             fontWeight: editingObj.bold ? 700 : 400,
             fontStyle: editingObj.italic ? 'italic' : 'normal',
+            textAlign: editingObj.align,
             color: editingObj.color,
-            lineHeight: 1.3,
+            lineHeight: editingObj.lineHeight ?? 1.25,
             transformOrigin: 'top left',
           }}
           value={editingObj.text}
-          onChange={(e) =>
+          onChange={(e) => {
+            const nextText = e.target.value
+            const minH = editingObj.fontSize * (editingObj.lineHeight ?? 1.25)
+            const nextH = Math.max(minH, e.currentTarget.scrollHeight / view.ds)
             store.setState((prev) => ({
               objects: prev.objects.map((o) =>
-                o.id === editingId ? ({ ...o, text: e.target.value } as EditorObject) : o,
+                o.id === editingId ? ({ ...o, text: nextText, h: nextH } as EditorObject) : o,
               ),
             }))
-          }
+          }}
           onBlur={commitTextEdit}
           onKeyDown={(e) => {
             if (e.key === 'Escape') {
               e.preventDefault()
               ;(e.target as HTMLTextAreaElement).blur()
+            } else if (e.key === 'Enter' && !e.shiftKey) {
+              e.preventDefault()
+              ;(e.target as HTMLTextAreaElement).blur()
             }
             e.stopPropagation()
           }}
+        />
+      )}
+      {signaturePoint && (
+        <SignatureDialog
+          onCancel={() => setSignaturePoint(null)}
+          onInsert={placeSignature}
         />
       )}
       <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={onFilePicked} />

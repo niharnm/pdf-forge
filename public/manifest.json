@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "PDF Forge",
+  "short_name": "PDF Forge",
+  "version": "1.0.0",
+  "description": "Edit, fill, sign, clean up, and export PDFs locally with no sign-up.",
+  "action": {
+    "default_title": "Open PDF Forge"
+  },
+  "background": {
+    "service_worker": "extension-background.js"
+  },
+  "icons": {
+    "16": "icon-16.png",
+    "32": "icon-32.png",
+    "48": "icon-48.png",
+    "128": "icon-128.png"
+  },
+  "offline_enabled": true
+}

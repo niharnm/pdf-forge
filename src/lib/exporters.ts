@@ -91,7 +91,11 @@ async function composePage(
     ctx.drawImage(img, 0, 0, page.width * scale, page.height * scale)
   }
   const pageObjects = objects.filter((o) => o.page >= 0)
-  await preloadAll(pageObjects.filter((o) => o.type === 'image').map((o) => (o as any).src))
+  await preloadAll(
+    pageObjects
+      .filter((o) => o.type === 'image' || o.type === 'signature')
+      .map((o) => (o as any).src),
+  )
   for (const o of pageObjects) drawObject(ctx, o, scale)
 
   ctx.restore()

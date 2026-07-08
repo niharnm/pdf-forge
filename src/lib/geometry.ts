@@ -33,6 +33,7 @@ export function objectBounds(o: EditorObject): Bounds {
     case 'rect':
     case 'ellipse':
     case 'image':
+    case 'signature':
     case 'cleanup':
       return normalizeRect(o.x, o.y, o.w, o.h)
     case 'line':
@@ -43,12 +44,12 @@ export function objectBounds(o: EditorObject): Bounds {
     }
     case 'text':
       // Height is a rough estimate; refined by the renderer when measured.
-      return { x: o.x, y: o.y, w: o.w, h: estimateTextHeight(o.text, o.w, o.fontSize) }
+      return { x: o.x, y: o.y, w: o.w, h: o.h ?? estimateTextHeight(o.text, o.w, o.fontSize, o.lineHeight) }
   }
 }
 
-export function estimateTextHeight(text: string, width: number, fontSize: number): number {
-  const lineHeight = fontSize * 1.3
+export function estimateTextHeight(text: string, width: number, fontSize: number, lineHeightRatio = 1.25): number {
+  const lineHeight = fontSize * lineHeightRatio
   // crude wrap estimate: ~0.5em per char average
   const charsPerLine = Math.max(1, Math.floor(width / (fontSize * 0.52)))
   const explicitLines = text.split('\n')
@@ -143,6 +144,7 @@ export function hitTest(o: EditorObject, p: Point, slop: number): boolean {
       return v <= 1 && inner >= 1
     }
     case 'image':
+    case 'signature':
     case 'cleanup':
     case 'text':
       return pointInBounds(lp, expandBounds(b, slop))

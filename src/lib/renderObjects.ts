@@ -100,6 +100,18 @@ export function drawObject(ctx: CanvasRenderingContext2D, o: EditorObject, scale
       }
       break
     }
+    case 'signature': {
+      const img = getImage(o.src)
+      const r = normalizeRect(o.x, o.y, o.w, o.h)
+      if (img) {
+        ctx.drawImage(img, r.x * scale, r.y * scale, r.w * scale, r.h * scale)
+      } else {
+        ctx.strokeStyle = 'rgba(255,107,61,0.5)'
+        ctx.lineWidth = Math.max(1, scale)
+        ctx.strokeRect(r.x * scale, r.y * scale, r.w * scale, r.h * scale)
+      }
+      break
+    }
     case 'text': {
       drawText(ctx, o, scale)
       break
@@ -193,10 +205,15 @@ function drawText(ctx: CanvasRenderingContext2D, o: TextObject, scale: number): 
   ctx.fillStyle = o.color
   const maxW = o.w * scale
   const lines = wrapText(ctx, o.text || '', maxW)
-  const lineHeight = fontPx * 1.3
+  const lineHeight = fontPx * (o.lineHeight ?? 1.25)
   let y = o.y * scale
   for (const ln of lines) {
-    ctx.fillText(ln, o.x * scale, y)
+    let x = o.x * scale
+    if (o.align !== 'left') {
+      const width = ctx.measureText(ln).width
+      x += o.align === 'center' ? (maxW - width) / 2 : maxW - width
+    }
+    ctx.fillText(ln, x, y)
     y += lineHeight
   }
 }

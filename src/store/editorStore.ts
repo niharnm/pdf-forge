@@ -160,6 +160,8 @@ export const useEditor = create<EditorState>((set, get) => ({
           if (patch.width !== undefined && 'width' in o) next.width = patch.width
           if (patch.opacity !== undefined) next.opacity = patch.opacity
           if (patch.fontSize !== undefined && o.type === 'text') next.fontSize = patch.fontSize
+          if (patch.bold !== undefined && o.type === 'text') next.bold = patch.bold
+          if (patch.italic !== undefined && o.type === 'text') next.italic = patch.italic
           return next
         }),
       }))

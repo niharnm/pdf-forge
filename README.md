@@ -24,9 +24,10 @@ Import almost anything, draw & annotate, and export with precise size control �
 ### Draw & edit
 - ✏️ **Pen** (smoothed freehand) · 🖍️ **Highlighter** (true multiply blend)
 - ▭ **Rectangle** · ⬭ **Ellipse** · ╱ **Line** · ➜ **Arrow** (with `Shift` to constrain)
-- **Text boxes** with inline editing, font size, bold/italic, color
-- **Place images / signatures / stamps**
-- 🧽 **Eraser**, full **select / move / resize / rotate**, marquee selection
+- **Form-friendly text boxes** with inline editing, font size, bold/italic, color, and alignment
+- **Signatures** — draw, type, or upload a signature and place it on the PDF
+- **Cleanup / whiteout** — cover PDF content you are authorized to edit
+- 🧽 **Annotation eraser**, full **select / move / resize / rotate**, marquee selection
 - **Per-object** color, fill, stroke width, opacity, z-order (bring forward / send back)
 
 ### Page operations
@@ -46,6 +47,7 @@ Import almost anything, draw & annotate, and export with precise size control �
 ### Workflow
 - ⏪ Unlimited **undo/redo**, zoom & pan (`Ctrl`+scroll / `Space`-drag), fit-to-window
 - Rich keyboard shortcuts, polished dark UI, fully offline
+- No sign-up, plus built-in Terms and Privacy links with contact info
 
 ---
 
@@ -65,6 +67,23 @@ npm run build     # outputs to dist/
 npm run preview
 ```
 
+### Chrome extension
+```bash
+npm run build:extension
+```
+
+Then open `chrome://extensions`, enable Developer Mode, choose **Load unpacked**, and select
+the generated `dist/` folder. Clicking the extension icon opens PDF Forge in a full browser tab.
+
+### macOS app wrapper
+```bash
+npm run build
+npm run mac:run
+```
+
+The macOS wrapper lives in `macos/PDFForgeMac` and loads the shared web app from `dist/` using
+`WKWebView`.
+
 ## ☁️ Deploy to Vercel
 This repo is Vercel-ready (`vercel.json` included). Either:
 - Import the GitHub repo at [vercel.com/new](https://vercel.com/new) — framework auto-detects as **Vite**, or
@@ -80,8 +99,9 @@ The build command is `npm run build` and the output directory is `dist`.
 |----|--------|----|--------|
 | `V` | Select / move | `T` | Text |
 | `H` / `Space` | Pan | `I` | Place image |
-| `P` | Pen | `E` | Eraser |
-| `M` | Highlighter | `Ctrl`+`Z` / `Y` | Undo / redo |
+| `P` | Pen | `S` | Signature |
+| `M` | Highlighter | `W` | Cleanup / whiteout |
+| `E` | Erase annotations | `Ctrl`+`Z` / `Y` | Undo / redo |
 | `R` / `O` | Rectangle / ellipse | `Ctrl`+`A` | Select all on page |
 | `L` / `A` | Line / arrow | `Ctrl`+`D` | Duplicate |
 | `Ctrl`+scroll | Zoom | `Ctrl`+`E` | Export |
@@ -93,8 +113,9 @@ The build command is `npm run build` and the output directory is `dist`.
 ## 🧪 Testing
 
 ```bash
-npm test                 # 35 unit tests (Vitest) — geometry, size-tuner, importers, range parsing
-npx playwright test      # 7 end-to-end tests (Chromium) — real import/export round-trips
+npm test                 # unit tests (Vitest) — geometry, size-tuner, importers, range parsing
+npx playwright test      # end-to-end tests (Chromium) — real import/export round-trips
+swift build --package-path macos/PDFForgeMac
 ```
 
 The e2e suite validates real exports by magic bytes (PDF `%PDF`, PNG, JPEG, ZIP), confirms
